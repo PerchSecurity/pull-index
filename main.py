@@ -10,6 +10,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 import snapshot_export
+from aws_env import load_aws_env
 from repo_es_version import resolve_es_docker_image
 
 INDEX_GEN_PATTERN = re.compile(r"index-(\d+)$")
@@ -32,6 +33,7 @@ def run_aws_command(args: list[str], expect_json: bool = False) -> Any:
         capture_output=True,
         text=True,
         check=False,
+        env=dict(load_aws_env()),
     )
     if result.returncode != 0:
         raise RuntimeError(result.stderr.strip() or "AWS CLI command failed")
@@ -69,6 +71,7 @@ def object_exists(bucket: str, key: str) -> bool:
         capture_output=True,
         text=True,
         check=False,
+        env=dict(load_aws_env()),
     )
     return result.returncode == 0
 
@@ -116,6 +119,7 @@ def download_s3_object_to_path(bucket: str, key: str, destination: Path) -> None
     result = subprocess.run(
         ["aws", "s3", "cp", s3_uri(bucket, key), str(destination)],
         check=False,
+        env=dict(load_aws_env()),
     )
     if result.returncode != 0:
         raise RuntimeError(f"Failed to download {s3_uri(bucket, key)}")
@@ -247,6 +251,7 @@ def read_s3_file_text(bucket: str, key: str) -> str:
         capture_output=True,
         text=True,
         check=False,
+        env=dict(load_aws_env()),
     )
     if result.returncode != 0:
         raise RuntimeError(result.stderr.strip() or f"Failed to read {s3_uri(bucket, key)}")
@@ -508,6 +513,7 @@ def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
     try:
+        load_aws_env()
         args.func(args)
     except (ValueError, RuntimeError, json.JSONDecodeError, TimeoutError) as error:
         print(f"Error: {error}", file=sys.stderr)

@@ -24,6 +24,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+from aws_env import load_aws_env
+
 DEFAULT_ES_IMAGE = "docker.elastic.co/elasticsearch/elasticsearch:8.11.0"
 
 
@@ -226,6 +228,8 @@ def export_documents_via_ephemeral_elasticsearch(
             "Pure-Python decoding of snapshot Lucene blobs is not supported."
         )
 
+    aws_env = load_aws_env()
+
     region = (
         aws_region
         or os.environ.get("AWS_REGION")
@@ -273,7 +277,7 @@ def export_documents_via_ephemeral_elasticsearch(
         "AWS_SECRET_ACCESS_KEY",
         "AWS_SESSION_TOKEN",
     ):
-        val = os.environ.get(var)
+        val = aws_env.get(var)
         if val:
             docker_cmd.extend(["-e", f"{var}={val}"])
     docker_cmd.extend(["-e", f"AWS_DEFAULT_REGION={region}"])
